@@ -96,12 +96,19 @@ button:disabled{cursor:default}
 .sn{position:absolute;width:26px;height:26px;border-radius:50%;background:var(--card);color:var(--ink);border:2px solid var(--green);font-size:12px;font-weight:700;display:grid;place-items:center;z-index:1}
 .sn.bad{border-color:var(--red);background:var(--red);color:#fff}
 .sA{top:-12px;left:-12px}.sB{top:-12px;right:-12px}.sC{bottom:-12px;left:-12px}.sD{bottom:-12px;right:-12px}
+/* 칠판 아래: 교실 그림을 위아래로 뒤집음 (앞 = 아래) */
+.room.board-bottom>.toplab{grid-row:3;display:flex;flex-direction:column-reverse} .room.board-bottom>.botlab{grid-row:1}
+.room.board-bottom .toplab .zl{margin:0 0 6px!important}
+.room.board-bottom .sA,.room.board-bottom .sB{top:auto;bottom:-12px} .room.board-bottom .sC,.room.board-bottom .sD{bottom:auto;top:-12px}
 .hall{grid-row:2;grid-column:2;border-radius:5px;background:var(--soft);border:1px solid var(--line);border-left:3px solid var(--ink);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:var(--faint)}
 .hall b{writing-mode:vertical-rl;font-size:17px;letter-spacing:.4em;color:var(--sub)}
 .hall small{writing-mode:vertical-rl;font-size:12px;letter-spacing:.15em}
 
 /* 기록: 표 (시각 | 내용 두 줄 | 상태) */
 .counts{font-size:14px;font-weight:400;color:var(--sub)}
+.repbtn{height:30px;padding:0 12px;border:1px solid var(--blue);border-radius:5px;color:var(--blue);font-size:14px;font-weight:700;white-space:nowrap;background:var(--card)}
+.sheet .acts .go.sec{background:var(--card);color:var(--blue);border:1.5px solid var(--blue)}
+.rep-note{font-size:15px;color:var(--sub);margin:4px 0 6px}
 .counts b{font-size:16px;margin:0 1px}
 .counts .n-check{color:var(--red)} .counts .n-watch{color:var(--amber)}
 .cnt{font-size:14px;font-weight:700;padding:2px 9px;border-radius:5px;background:var(--soft);color:var(--faint)}
@@ -159,6 +166,10 @@ button:disabled{cursor:default}
 .lay .bigstep button{width:46px;height:46px;font-size:22px}
 .lay .bigstep b{min-width:64px;height:46px;font-size:22px}
 .lay .seg button{height:46px;padding:0 18px;font-size:16px}
+.lay .seg.tog{border:0;gap:8px;overflow:visible}
+.lay .seg.tog button{border:1px solid var(--line);border-radius:5px}
+.lay .seg.tog button.on{border-color:var(--blue)}
+.lay .startat{font-size:14px;font-weight:400;color:var(--faint)}
 .pick .q{font-size:17px;font-weight:700;color:var(--sub);margin:4px 0 10px}
 .tiles{display:grid;gap:8px;margin-bottom:16px}
 .tiles.c4{grid-template-columns:repeat(4,1fr)} .tiles.c5{grid-template-columns:repeat(5,1fr)}
@@ -269,7 +280,7 @@ button:disabled{cursor:default}
     </section>
 
     <section class="card panel">
-      <h2>시간별 기록<small class="counts" id="counts"></small></h2>
+      <h2>시간별 기록<small class="counts" id="counts"></small><button class="repbtn" id="repBtn">결과 출력</button></h2>
       <div class="logbox"><div class="lhead"><span>시각</span><span>내용</span><span>상태</span></div><ul class="list" id="list"></ul></div>
     </section>
     <button class="go" id="next"></button>
@@ -292,7 +303,19 @@ button:disabled{cursor:default}
     <div class="chips" id="chips"></div>
     <p id="breakDesc"></p>
     <button class="go" id="okBreak">확인 완료</button>
+    <button class="line" id="repBreak" style="width:100%;margin-top:10px">결과 문서로 저장 (PDF · 워드)</button>
     <div class="note">※ 표시는 구역 단위이며, 최종 판단은 감독관이 합니다.</div>
+  </div>
+</div>
+
+<!-- 결과 출력 -->
+<div class="dim" id="repDim">
+  <div class="sheet">
+    <h3>결과 출력</h3>
+    <p class="rep-note">지금까지 감지된 결과(요약 · 신호 목록 · 자리표 · 시간별 기록)를 문서로 저장합니다.</p>
+    <div class="acts"><button class="go" id="repPdf">PDF로 저장</button><button class="go sec" id="repDoc">워드(.doc)로 저장</button></div>
+    <p class="rep-note" style="font-size:14px">PDF: 인쇄 창이 뜨면 대상(프린터)을 <b>'PDF로 저장'</b>으로 고르십시오. 워드 파일은 한글에서도 열립니다.</p>
+    <button class="go" id="repClose">닫기</button>
   </div>
 </div>
 
@@ -343,7 +366,7 @@ const SUNEUNG = [
   { id: 's3', name: '3교시 영어', min: 70 }, { id: 's4', name: '4교시 한국사·탐구', min: 107 },
   { id: 's5', name: '5교시 제2외국어/한문', min: 40 },
 ];
-let exam = { kind: 'hs', sid: 's1', custom: 60, rows: 5, cols: 5, hall: 'right' };
+let exam = { kind: 'hs', sid: 's1', custom: 60, rows: 5, cols: 5, hall: 'right', board: 'top', flipLR: false, flipFB: false };
 try { Object.assign(exam, JSON.parse(localStorage.getItem('es-exam') || '{}')); } catch (e) {}
 function examInfo() {
   if (exam.kind === 'sn') { const x = SUNEUNG.find(v => v.id === exam.sid) || SUNEUNG[0]; return { name: '수능 ' + x.name, min: x.min }; }
@@ -357,8 +380,8 @@ function setExam(patch) {
   Object.assign(exam, patch);
   exam.custom = Math.min(180, Math.max(10, exam.custom));
   exam.rows = Math.min(8, Math.max(2, exam.rows)); exam.cols = Math.min(8, Math.max(2, exam.cols));
-  if (patch.rows || patch.cols) buildSeats();
-  if (patch.hall) applyHall();
+  if (patch.rows || patch.cols || patch.board || 'flipLR' in patch || 'flipFB' in patch) buildSeats();
+  if (patch.hall || patch.board) applyHall();
   EXAM_MIN = examInfo().min;
   try { localStorage.setItem('es-exam', JSON.stringify(exam)); } catch (e) {}
   render();
@@ -387,9 +410,11 @@ function buildSeats() {
   box.style.gridTemplateRows = TR.t;
   for (let r = 1; r <= R; r++) for (let c = 1; c <= C; c++) {
     // 번호: 왼쪽 위부터 세로로 1, 2, 3 … (1열 위→아래, 다음 2열)
-    const n = String((c - 1) * R + r), d = document.createElement('div');
+    // 번호만 반전 (책상 위치·구역은 그대로): 좌우 반전 = 오른쪽 열부터, 앞뒤 반전 = 뒤(칠판 반대쪽)부터
+    const nc = exam.flipLR ? C + 1 - c : c, nr = exam.flipFB ? R + 1 - r : r;
+    const n = String((nc - 1) * R + nr), d = document.createElement('div');
     d.textContent = n; d.dataset.r = r; d.dataset.c = c;
-    d.style.gridColumn = TC.idx[c]; d.style.gridRow = TR.idx[r];
+    d.style.gridColumn = TC.idx[c]; d.style.gridRow = TR.idx[exam.board === 'bottom' ? R + 1 - r : r];   // 칠판 아래면 1줄(칠판 쪽)이 맨 아래
     if (r === mr) d.dataset.mr = 1;
     if (c === mc) d.dataset.mc = 1;
     seats[n] = d; ZONES[seatZone(r, c)].push(n); box.appendChild(d);
@@ -400,7 +425,7 @@ function buildSeats() {
   document.querySelectorAll('.room .zl').forEach(z => z.style.gridTemplateColumns = `${side}fr ${mid ? '1fr' : '0'} ${side}fr`);
   document.querySelectorAll('.zmid').forEach(z => z.classList.toggle('hide', !ZONES['가운데'].length));
 }
-function applyHall() { document.querySelector('.room').classList.toggle('hall-left', exam.hall === 'left'); }
+function applyHall() { const rm = document.querySelector('.room'); rm.classList.toggle('hall-left', exam.hall === 'left'); rm.classList.toggle('board-bottom', exam.board === 'bottom'); }
 buildSeats(); applyHall();
 
 const BASELINE = ['감독관 태블릿', '시연용 핫스팟'];   // 원래 있던 신호 (기준선)
@@ -532,6 +557,7 @@ function beep() {
 }
 
 /* 시험 고르기 창 */
+const startAt = () => (exam.flipFB ? '뒤' : '앞(칠판 쪽)') + ' ' + (exam.flipLR ? '오른쪽' : '왼쪽');
 function renderPick() {
   const k = exam.kind;
   const tile = (attr, on, big, small) => `<button class="tile ${on ? 'on' : ''}" ${attr}><b>${big}</b><span>${small}</span></button>`;
@@ -545,9 +571,11 @@ function renderPick() {
     <span class="f">가로(열)<span class="bigstep"><button data-lc="-1" aria-label="열 줄이기">−</button><b>${exam.cols}</b><button data-lc="1" aria-label="열 늘리기">+</button></span></span>
     <span class="f">세로(줄)<span class="bigstep"><button data-lr="-1" aria-label="줄 줄이기">−</button><b>${exam.rows}</b><button data-lr="1" aria-label="줄 늘리기">+</button></span></span>
     <span class="f">복도<span class="seg"><button data-h="left" class="${exam.hall === 'left' ? 'on' : ''}">왼쪽</button><button data-h="right" class="${exam.hall !== 'left' ? 'on' : ''}">오른쪽</button></span></span>
+    <span class="f">칠판<span class="seg"><button data-b="top" class="${exam.board !== 'bottom' ? 'on' : ''}">위</button><button data-b="bottom" class="${exam.board === 'bottom' ? 'on' : ''}">아래</button></span></span>
+    <span class="f">번호<span class="seg tog"><button data-flip="flipLR" class="${exam.flipLR ? 'on' : ''}">좌우 반전</button><button data-flip="flipFB" class="${exam.flipFB ? 'on' : ''}">앞뒤 반전</button></span><small class="startat">1번: ${startAt()}부터 세로로</small></span>
   </div>`;
   const info = examInfo();
-  h += `<button class="go" id="pickDone">${info.name} ${info.min}분, ${exam.rows}줄×${exam.cols}열, 복도 ${exam.hall === 'left' ? '왼쪽' : '오른쪽'} 적용</button>`;
+  h += `<button class="go" id="pickDone">${info.name} ${info.min}분, ${exam.rows}줄×${exam.cols}열, 복도 ${exam.hall === 'left' ? '왼쪽' : '오른쪽'}, 칠판 ${exam.board === 'bottom' ? '아래' : '위'} 적용</button>`;
   const el = $('examPick'); el.innerHTML = h;
   el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => setExam({ kind: b.dataset.k }));
   el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => setExam({ sid: b.dataset.s }));
@@ -555,6 +583,8 @@ function renderPick() {
   el.querySelectorAll('[data-lc]').forEach(b => b.onclick = () => setExam({ cols: exam.cols + Number(b.dataset.lc) }));
   el.querySelectorAll('[data-lr]').forEach(b => b.onclick = () => setExam({ rows: exam.rows + Number(b.dataset.lr) }));
   el.querySelectorAll('[data-h]').forEach(b => b.onclick = () => setExam({ hall: b.dataset.h }));
+  el.querySelectorAll('[data-b]').forEach(b => b.onclick = () => setExam({ board: b.dataset.b }));
+  el.querySelectorAll('[data-flip]').forEach(b => b.onclick = () => setExam({ [b.dataset.flip]: !exam[b.dataset.flip] }));
   $('pickDone').onclick = () => $('examDim').classList.remove('show');
 }
 $('chgExam').onclick = () => { $('examDim').classList.add('show'); renderPick(); };
@@ -562,8 +592,116 @@ $('chgExam').onclick = () => { $('examDim').classList.add('show'); renderPick();
 /* 버튼 */
 $('next').onclick = () => { if (LIVE) return liveNext(); if (stage === 0 && prep >= PREP_S) startExam(); else if (stage === 1) toBreak(); else if (stage === 2) startPrep(); };
 $('okBreak').onclick = () => $('breakDim').classList.remove('show');
-['examDim', 'setDim', 'calDim'].forEach(id => $(id).onclick = e => { if (e.target.id === id) $(id).classList.remove('show'); });
+['examDim', 'setDim', 'calDim', 'repDim'].forEach(id => $(id).onclick = e => { if (e.target.id === id) $(id).classList.remove('show'); });
 $('gear').onclick = () => $('setDim').classList.add('show');
+
+/* ───── 결과 출력: 지금 화면의 결과를 문서(PDF·워드)로. 서버 없이 브라우저에서 만듦 ───── */
+const repEsc = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const stamp = (d, sep) => `${d.getFullYear()}${sep}${pad(d.getMonth() + 1)}${sep}${pad(d.getDate())}`;
+function buildReport() {
+  const d = new Date(), info = examInfo(), sig = signals();
+  const mode = LIVE ? (isReplay() ? '서버 가짜 시험 재생' : '실시간 센서') : '가짜 데이터 시연';
+  const lv = { check: '확인 필요', watch: '지켜보는 중', ok: '정상' };
+  const order = { check: 0, watch: 1, ok: 2 };
+  const rows = [...sig].sort((a, b) => order[a.state] - order[b.state] || a.id - b.id);
+  const n = k => sig.filter(x => x.state === k).length;
+  const hotZones = [...new Set(sig.filter(x => x.state === 'check').map(x => x.zone))];
+  const watchZones = [...new Set(sig.filter(x => x.state === 'watch').map(x => x.zone))].filter(z => !hotZones.includes(z));
+  const zoneLine = zs => zs.length ? zs.map(z => `<b>${repEsc(z)}</b>${(ZONES[z] || []).length ? ` (자리 ${ZONES[z].join(', ')})` : ''}`).join('<br>') : '없음';
+  // 자리표: 화면과 같은 번호·색 (1줄 = 칠판 쪽이 위)
+  const R = exam.rows, C = exam.cols, grid = [];
+  Object.values(seats).forEach(el => { const r = +el.dataset.r, c = +el.dataset.c; (grid[r] = grid[r] || [])[c] = el; });
+  const cell = el => { const k = el.classList.contains('check') ? 'check' : el.classList.contains('watch') ? 'watch' : el.classList.contains('mid') ? 'mid' : '';
+    return `<td class="s ${k}">${repEsc(el.textContent)}</td>`; };
+  const hallTd = `<td class="hall" rowspan="${R}">복<br>도</td>`;
+  let map = `<table class="map"><tr><td colspan="${C + 1}" class="board">칠 판 (앞)</td></tr>`;
+  for (let r = 1; r <= R; r++) {
+    let tds = '';
+    for (let c = 1; c <= C; c++) tds += grid[r] && grid[r][c] ? cell(grid[r][c]) : '<td></td>';
+    map += `<tr>${exam.hall === 'left' && r === 1 ? hallTd : ''}${tds}${exam.hall !== 'left' && r === 1 ? hallTd : ''}</tr>`;
+  }
+  map += `<tr><td colspan="${C + 1}" class="back">뒤</td></tr></table>`;
+  const logs = [...$('list').querySelectorAll('.item')].reverse().map(li => {
+    const q = sel => (li.querySelector(sel) || {}).textContent || '';
+    return `<tr><td class="c">${repEsc(q('.when'))}</td><td><b>${repEsc(q('.tx b'))}</b><br><span class="g">${repEsc(q('.tx span'))}</span></td><td class="c">${repEsc(q('.bd'))}</td></tr>`;
+  }).join('');
+  const sigRows = rows.map(x => `<tr class="${x.state}"><td class="c">${repEsc(x.id)}</td><td class="c">${repEsc(x.kind)}</td><td>${repEsc(x.zone)}</td>
+    <td>${(ZONES[x.zone] || []).length ? ZONES[x.zone].join(', ') : '-'}</td><td class="c">${repEsc(x.inside)}분</td><td class="c"><b>${lv[x.state] || ''}</b></td><td>${repEsc(x.why || '')}</td></tr>`).join('');
+  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>ExamSentry 결과 보고서 ${stamp(d, '-')}</title>
+<style>
+@page{size:A4;margin:15mm}
+body{font-family:"Malgun Gothic","맑은 고딕",sans-serif;font-size:10.5pt;color:#111;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+h1{font-size:18pt;margin:0 0 2mm;border-bottom:2px solid #1E5B47;padding-bottom:2mm}
+h2{font-size:12.5pt;margin:6mm 0 2mm;color:#1E5B47}
+table{border-collapse:collapse;width:100%;margin:1mm 0 2mm}
+th,td{border:1px solid #888;padding:1.5mm 2mm;text-align:left;vertical-align:top;font-size:10pt}
+th{background:#E3EFEA}
+.c{text-align:center;white-space:nowrap}
+.g{color:#555;font-size:9pt}
+.info th{width:22%}
+tr.check td{background:#FDECEC} tr.watch td{background:#FFF4DF}
+.sum td{font-size:11pt}
+.map{width:auto} .map td{width:13mm;height:9mm;text-align:center;vertical-align:middle;font-weight:700}
+.map .board{background:#24473A;color:#fff;font-size:9pt;height:6mm}
+.map .back{border:0;color:#777;font-size:9pt;height:5mm;font-weight:400}
+.map .hall{width:8mm;background:#EEE;color:#555;font-size:9pt}
+.map .mid{border-style:dashed;background:#F3F4F6;color:#666}
+.map .watch{background:#FFE6B3} .map .check{background:#DC3B3B;color:#fff}
+.legend{font-size:9pt;color:#444}
+.sign td{height:12mm}
+.foot{margin-top:4mm;font-size:9pt;color:#555}
+</style></head><body>
+<h1>ExamSentry 시험 감지 결과 보고서</h1>
+<table class="info">
+<tr><th>시험</th><td>${repEsc(info.name)} (${repEsc($('examName').textContent.replace(/^.*\(|\)$/g, '') || info.min + '분')})</td><th>출력 시각</th><td>${stamp(d, '.')} ${pad(d.getHours())}:${pad(d.getMinutes())}</td></tr>
+<tr><th>시험실</th><td>${repEsc(document.querySelector('.top .meta b').textContent)}</td><th>진행 상태</th><td>${repEsc($('stage').textContent)} · 시험 ${repEsc(curMin())}분째</td></tr>
+<tr><th>교실 배치</th><td>${R}줄 × ${C}열, 복도 ${exam.hall === 'left' ? '왼쪽' : '오른쪽'}<br><span class="g">1번 자리: ${startAt()}부터 세로로</span></td><th>모드</th><td>${mode}</td></tr>
+<tr><th>센서</th><td colspan="3">${repEsc($('sensorTxt').textContent)} · ${repEsc($('baseTxt') ? $('baseTxt').textContent : '')}</td></tr>
+</table>
+
+<h2>1. 요약</h2>
+<table class="sum">
+<tr><th style="width:22%">확인 필요</th><td><b>${n('check')}건</b></td><th style="width:22%">지켜보는 중</th><td>${n('watch')}건 (정상 ${n('ok')}건)</td></tr>
+<tr><th>확인할 구역</th><td colspan="3">${zoneLine(hotZones)}</td></tr>
+<tr><th>지켜볼 구역</th><td colspan="3">${zoneLine(watchZones)}</td></tr>
+</table>
+
+<h2>2. 신호 목록</h2>
+${rows.length ? `<table><tr><th class="c">번호</th><th class="c">종류</th><th>구역</th><th>자리</th><th class="c">교실 안 누적</th><th class="c">상태</th><th>이유</th></tr>${sigRows}</table>` : '<p>감지된 신호가 없습니다.</p>'}
+
+<h2>3. 자리표</h2>
+${map}
+<p class="legend">빨강 = 확인 필요 · 주황 = 지켜보는 중 · 점선 = 가운데 구역. 표시는 구역 단위입니다.</p>
+
+<h2>4. 시간별 기록</h2>
+${logs ? `<table><tr><th class="c" style="width:12%">시각</th><th>내용</th><th class="c" style="width:16%">상태</th></tr>${logs}</table>` : '<p>기록이 없습니다.</p>'}
+
+<h2>5. 감독관 확인</h2>
+<table class="sign"><tr><th style="width:22%">확인 결과</th><td colspan="3"></td></tr>
+<tr><th>감독관</th><td></td><th style="width:16%">서명</th><td></td></tr></table>
+<p class="foot">※ ExamSentry는 무선 신호의 세기와 머문 시간으로 구역을 추정합니다. 표시는 구역 단위이며, 최종 판단은 감독관이 합니다.</p>
+</body></html>`;
+}
+function savePdf() {
+  const f = document.createElement('iframe');
+  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  document.body.appendChild(f);
+  f.onload = () => { setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 60000); }, 100); };
+  f.srcdoc = buildReport();
+}
+function saveDoc() {
+  const d = new Date(), a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + buildReport()], { type: 'application/msword' }));
+  a.download = `ExamSentry_결과_${stamp(d, '')}_${pad(d.getHours())}${pad(d.getMinutes())}.doc`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+const openRep = () => $('repDim').classList.add('show');
+$('repBtn').onclick = openRep;
+$('repBreak').onclick = () => { $('breakDim').classList.remove('show'); openRep(); };
+$('repPdf').onclick = savePdf;
+$('repDoc').onclick = saveDoc;
+$('repClose').onclick = () => $('repDim').classList.remove('show');
 $('closeSet').onclick = () => $('setDim').classList.remove('show');
 $('swBig').onclick = e => { e.currentTarget.classList.toggle('on'); document.body.classList.toggle('big'); };
 $('swSound').onclick = e => e.currentTarget.classList.toggle('on');
